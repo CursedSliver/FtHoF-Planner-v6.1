@@ -1108,7 +1108,7 @@
                         <md-list flex>
                             <md-subheader class="md-no-sticky">Relative to now (This ascension | All
                                 time)</md-subheader>
-                            <md-list-item class="md-2-line" ng-repeat="cookie_list in cookies" ng-click="null">
+                            <md-list-item class="md-2-line" ng-repeat="cookie_list in visibleCookies" ng-click="null">
                                 <div class="md-list-item-text" layout="column">
                                     <a name="{{$index}}"></a>
                                     <h3>{{cookie_list.__spellIndexText}}</h3>
@@ -1128,7 +1128,7 @@
                         <md-list flex>
                             <md-subheader class="md-no-sticky">Used to determine spell backfires and GFD
                                 spells.</md-subheader>
-                            <md-list-item class="md-2-line" ng-repeat="cookie_list in cookies" ng-click="null"
+                            <md-list-item class="md-2-line" ng-repeat="cookie_list in visibleCookies" ng-click="null"
                                 spell-tooltip
                                 spell-tooltip-content="{{ cookie_list.__randomSeedTooltip }}"
                                 spell-tooltip-direction="below"
@@ -1153,7 +1153,7 @@
                             <md-subheader class="md-no-sticky">Only valid with no season or Christmas
                                 active.</md-subheader>
                             <md-list-item class="md-2-line"
-                                ng-repeat="cookie_list in cookies" ng-click="null"
+                                ng-repeat="cookie_list in visibleCookies" ng-click="null"
                                 spell-tooltip
                                 spell-tooltip-content="{{cookie_list.__noChangeTooltip}}"
                                 spell-tooltip-direction="below"
@@ -1196,7 +1196,7 @@
                                     </md-tooltip>
                                 </div>
                             </md-subheader>
-                            <md-list-item class="md-2-line" ng-repeat="cookie_list in cookies" ng-click="null"
+                            <md-list-item class="md-2-line" ng-repeat="cookie_list in visibleCookies" ng-click="null"
                                 spell-tooltip
                                 spell-tooltip-content="{{cookie_list.__changeTooltip}}"
                                 spell-tooltip-direction="below"
@@ -1233,7 +1233,7 @@
                                 </div>
                             </md-subheader>
                             <md-list-item class="md-2-line"
-                                ng-repeat="cookie_list in cookies" ng-click="null"
+                                ng-repeat="cookie_list in visibleCookies" ng-click="null"
                                 spell-tooltip
                                 spell-tooltip-content="{{cookie_list.__gfdTooltip}}"
                                 spell-tooltip-direction="below"

@@ -173,6 +173,7 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
   $scope.diminishineptitude = false;
   $scope.diminishineptitudebackfire = false;
   $scope.on_screen_cookies = 0;
+  $scope.visibleCookies = [];
   $scope.min_combo_length = 2;
   $scope.max_combo_length = 4;
   $scope.max_spread = 2;
@@ -290,7 +291,10 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
     const bsIndices = [];
     const skipIndices = [];
     const fthofSpell = $scope.spells['hand of fate'];
-    for (let i = 0; i < $scope.cookies.length; i++) {
+    // The final row is a hidden lookahead row generated so the last visible
+    // row's GFD outcome can read the next row. It is not part of the planner.
+    const visibleRowCount = Math.max(0, $scope.cookies.length - 1);
+    for (let i = 0; i < visibleRowCount; i++) {
       const c = $scope.cookies[i];
       // (1) Does the row's own FtHoF outcome contain BS / (optional) EF?
       const rowIsBs = cookiesContainBuffs(
@@ -428,18 +432,26 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
     $scope.spellsCastTotal += n;
     // Drop the first n rows.
     $scope.cookies.splice(0, n);
-    // Re-index the remaining rows.
+    // Re-index the remaining rows and clear any previous hidden marker; the
+    // old hidden lookahead row now becomes a regular visible row.
     for (let i = 0; i < $scope.cookies.length; i++) {
       $scope.cookies[i].index = i;
+      $scope.cookies[i].hidden = false;
     }
-    // Append n fresh rows at the end.
-    const startIndex = $scope.cookies.length;
-    for (let i = 0; i < n; i++) {
-      const newIndex = startIndex + i;
+    // Append fresh rows until we have the requested rows plus one hidden
+    // lookahead row at the end.
+    const totalRows = Math.max(1, (Number($scope.lookahead) || 0) + 1);
+    while ($scope.cookies.length < totalRows) {
+      const newIndex = $scope.cookies.length;
       const currentSpell = newIndex + $scope.spellsCastTotal;
       const { row } = computeCastRow(currentSpell, newIndex);
       $scope.cookies.push(row);
     }
+    if ($scope.cookies.length > totalRows) {
+      $scope.cookies.length = totalRows;
+    }
+    $scope.cookies[$scope.cookies.length - 1].hidden = true;
+    syncVisibleCookies();
     const { bsIndices, skipIndices } = recomputeComboIndices();
     reprocessHighlights();
     recomputeCombos(bsIndices, skipIndices);
@@ -455,7 +467,11 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
     n = parseInt(n, 10);
     if (!isFinite(n) || n < 1) return;
     var currentTime = Date.now();
-    $scope.lookahead += n;
+    $scope.lookahead = (Number($scope.lookahead) || 0) + n;
+    // The previous hidden lookahead row becomes visible.
+    for (let i = 0; i < $scope.cookies.length; i++) {
+      $scope.cookies[i].hidden = false;
+    }
     const startIndex = $scope.cookies.length;
     for (let i = 0; i < n; i++) {
       const newIndex = startIndex + i;
@@ -463,6 +479,8 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
       const { row } = computeCastRow(currentSpell, newIndex);
       $scope.cookies.push(row);
     }
+    $scope.cookies[$scope.cookies.length - 1].hidden = true;
+    syncVisibleCookies();
     const { bsIndices, skipIndices } = recomputeComboIndices();
     reprocessHighlights();
     recomputeCombos(bsIndices, skipIndices);
@@ -649,6 +667,7 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
       this.changeSuccess = changeSuccess;
       this.changeBackfire = changeBackfire;
       this.index = index;
+      this.hidden = false;
     }
 
     getCast(change, backfireChance = $scope.backfireChance) {
@@ -849,6 +868,9 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
   $scope.access_cookie = function (row) {
     return $scope.cookies[row];
   };
+  function syncVisibleCookies() {
+    $scope.visibleCookies = $scope.cookies.filter((row) => !row.hidden);
+  }
   $scope.update_cookies = function () {
     if (!$scope.seed) { return; }
     $scope.cookies = [];
@@ -863,11 +885,16 @@ app.controller('myCtrl', ['$scope', '$mdDialog', function ($scope, $mdDialog) {
       $scope.baseBackfireChance + 0.15 * $scope.on_screen_cookies;
     $scope.displayCookies = [];
     var currentTime = Date.now();
-    for (var i = 0; i < $scope.lookahead; i++) {
+    // Generate one extra hidden row so the last visible row can resolve its
+    // gambler's fever dream outcome from the following row.
+    const totalRows = Math.max(1, (Number($scope.lookahead) || 0) + 1);
+    for (var i = 0; i < totalRows; i++) {
       var currentSpell = i + $scope.spellsCastTotal;
       const { row } = computeCastRow(currentSpell, $scope.cookies.length);
+      row.hidden = i === totalRows - 1;
       $scope.cookies.push(row);
     }
+    syncVisibleCookies();
     const { bsIndices, skipIndices } = recomputeComboIndices();
     reprocessHighlights();
     recomputeCombos(bsIndices, skipIndices);
